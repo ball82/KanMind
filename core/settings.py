@@ -71,6 +71,8 @@ REST_FRAMEWORK = {
     ],
 }
 
+AUTH_USER_MODEL = 'auth_app.CustomUser'
+
 ROOT_URLCONF = 'core.urls'
 
 TEMPLATES = [
