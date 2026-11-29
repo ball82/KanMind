@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from auth_app.api.serializers import UserSerializer
@@ -81,3 +82,23 @@ class BoardUpdateSerializer(serializers.ModelSerializer):
         model = Board
         fields = ['id', 'title', 'members', 'owner_data', 'members_data']
         extra_kwargs = {'members': {'write_only': True}}
+
+
+class TaskCreateSerializer(TaskSerializer):
+    """Create a task, assignee and reviewer are given by id."""
+
+    assignee_id = serializers.PrimaryKeyRelatedField(
+        queryset=get_user_model().objects.all(), source='assignee',
+        write_only=True, required=False, allow_null=True,
+    )
+    reviewer_id = serializers.PrimaryKeyRelatedField(
+        queryset=get_user_model().objects.all(), source='reviewer',
+        write_only=True, required=False, allow_null=True,
+    )
+
+    class Meta(TaskSerializer.Meta):
+        fields = [
+            'id', 'board', 'title', 'description', 'status', 'priority',
+            'assignee', 'reviewer', 'assignee_id', 'reviewer_id',
+            'due_date', 'comments_count',
+        ]

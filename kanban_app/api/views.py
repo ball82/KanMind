@@ -1,11 +1,13 @@
 from django.db.models import Q
+from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 
 from kanban_app.models import Board
 from .permissions import IsBoardMemberOrOwner, IsBoardOwner
 from .serializers import (
-    BoardDetailSerializer, BoardListSerializer, BoardUpdateSerializer
+    BoardDetailSerializer, BoardListSerializer, BoardUpdateSerializer,
+    TaskCreateSerializer,
 )
 
 
@@ -47,3 +49,20 @@ class BoardDetailView(generics.RetrieveUpdateDestroyAPIView):
         if self.request.method == 'PATCH':
             return BoardUpdateSerializer
         return super().get_serializer_class()
+
+
+class TaskCreateView(generics.CreateAPIView):
+    """Create a new task on a board the user belongs to."""
+
+    serializer_class = TaskCreateSerializer
+    permission_classes = [IsAuthenticated, IsBoardMemberOrOwner]
+
+    def create(self, request, *args, **kwargs):
+        """Check that the board exists and the user may access it."""
+        board = get_object_or_404(Board, pk=request.data.get('board'))
+        self.check_object_permissions(request, board)
+        return super().create(request, *args, **kwargs)
+
+    def perform_create(self, serializer):
+        """Save the task with the current user as creator."""
+        serializer.save(created_by=self.request.user)
