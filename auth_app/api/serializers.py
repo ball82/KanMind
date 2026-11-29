@@ -1,3 +1,4 @@
+from django.contrib.auth import authenticate
 from rest_framework import serializers
 
 from auth_app.models import CustomUser
@@ -27,3 +28,22 @@ class RegistrationSerializer(serializers.ModelSerializer):
         return CustomUser.objects.create_user(
             username=validated_data['email'], **validated_data
         )
+
+
+class LoginSerializer(serializers.Serializer):
+    """Checks email and password and returns the matching user."""
+
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True)
+
+    def validate(self, attrs):
+        """Authenticate the user with email and password."""
+        user = authenticate(
+            email=attrs['email'], password=attrs['password']
+        )
+        if user is None:
+            raise serializers.ValidationError(
+                'Invalid email or password.'
+            )
+        attrs['user'] = user
+        return attrs
