@@ -4,7 +4,9 @@ from rest_framework.permissions import IsAuthenticated
 
 from kanban_app.models import Board
 from .permissions import IsBoardMemberOrOwner, IsBoardOwner
-from .serializers import BoardDetailSerializer, BoardListSerializer
+from .serializers import (
+    BoardDetailSerializer, BoardListSerializer, BoardUpdateSerializer
+)
 
 
 class BoardListCreateView(generics.ListCreateAPIView):
@@ -32,9 +34,16 @@ class BoardDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Board.objects.all()
     serializer_class = BoardDetailSerializer
     permission_classes = [IsAuthenticated, IsBoardMemberOrOwner]
+    http_method_names = ['get', 'patch', 'delete']
 
     def get_permissions(self):
         """Allow deleting only for the board owner."""
         if self.request.method == 'DELETE':
             return [IsAuthenticated(), IsBoardOwner()]
         return super().get_permissions()
+
+    def get_serializer_class(self):
+        """Use the update serializer for PATCH requests."""
+        if self.request.method == 'PATCH':
+            return BoardUpdateSerializer
+        return super().get_serializer_class()
