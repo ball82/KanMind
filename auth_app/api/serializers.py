@@ -47,3 +47,17 @@ class LoginSerializer(serializers.Serializer):
             )
         attrs['user'] = user
         return attrs
+
+
+class UserSerializer(serializers.ModelSerializer):
+    """Shows the public data of a user."""
+
+    class Meta:
+        model = CustomUser
+        fields = ['id', 'email', 'fullname']
+
+
+class EmailCheckSerializer(serializers.Serializer):
+    """Checks that the email query parameter is a valid email."""
+
+    email = serializers.EmailField()

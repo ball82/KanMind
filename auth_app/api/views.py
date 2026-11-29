@@ -1,10 +1,17 @@
+from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.authtoken.models import Token
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .serializers import LoginSerializer, RegistrationSerializer
+from auth_app.models import CustomUser
+from .serializers import (
+    EmailCheckSerializer,
+    LoginSerializer,
+    RegistrationSerializer,
+    UserSerializer,
+)
 
 
 class RegistrationView(APIView):
@@ -43,3 +50,18 @@ class LoginView(APIView):
             'email': user.email,
             'user_id': user.id,
         }, status=status.HTTP_200_OK)
+
+
+class EmailCheckView(APIView):
+    """Returns the user that belongs to a given email."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        """Validate the email and return the matching user."""
+        serializer = EmailCheckSerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        user = get_object_or_404(
+            CustomUser, email=serializer.validated_data['email']
+        )
+        return Response(UserSerializer(user).data)
