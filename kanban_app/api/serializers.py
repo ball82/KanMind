@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
-from kanban_app.models import Board
+from auth_app.api.serializers import UserSerializer
+from kanban_app.models import Board, Task
 
 
 class BoardListSerializer(serializers.ModelSerializer):
@@ -35,3 +36,34 @@ class BoardListSerializer(serializers.ModelSerializer):
     def get_tasks_high_prio_count(self, obj):
         """Return the number of tasks with priority 'high'."""
         return obj.tasks.filter(priority='high').count()
+
+
+class TaskSerializer(serializers.ModelSerializer):
+    """Task with nested assignee and reviewer data."""
+
+    assignee = UserSerializer(read_only=True)
+    reviewer = UserSerializer(read_only=True)
+    comments_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Task
+        fields = [
+            'id', 'title', 'description', 'status', 'priority',
+            'assignee', 'reviewer', 'due_date', 'comments_count',
+        ]
+
+    def get_comments_count(self, obj):
+        """Return the number of comments on the task."""
+        return obj.comments.count()
+
+
+class BoardDetailSerializer(serializers.ModelSerializer):
+    """Board with full member data and all its tasks."""
+
+    owner_id = serializers.ReadOnlyField(source='owner.id')
+    members = UserSerializer(many=True, read_only=True)
+    tasks = TaskSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Board
+        fields = ['id', 'title', 'owner_id', 'members', 'tasks']

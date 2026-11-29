@@ -3,7 +3,8 @@ from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 
 from kanban_app.models import Board
-from .serializers import BoardListSerializer
+from .permissions import IsBoardMemberOrOwner, IsBoardOwner
+from .serializers import BoardDetailSerializer, BoardListSerializer
 
 
 class BoardListCreateView(generics.ListCreateAPIView):
@@ -23,3 +24,17 @@ class BoardListCreateView(generics.ListCreateAPIView):
     def perform_create(self, serializer):
         """Save the new board with the current user as owner."""
         serializer.save(owner=self.request.user)
+
+
+class BoardDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """Show, update or delete a single board."""
+
+    queryset = Board.objects.all()
+    serializer_class = BoardDetailSerializer
+    permission_classes = [IsAuthenticated, IsBoardMemberOrOwner]
+
+    def get_permissions(self):
+        """Allow deleting only for the board owner."""
+        if self.request.method == 'DELETE':
+            return [IsAuthenticated(), IsBoardOwner()]
+        return super().get_permissions()

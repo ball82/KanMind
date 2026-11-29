@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Board, Task
+from .models import Board, Comment, Task
 
 
 @admin.register(Board)
@@ -17,3 +17,10 @@ class TaskAdmin(admin.ModelAdmin):
 
     list_display = ['title', 'board', 'status', 'priority', 'assignee']
     list_filter = ['status', 'priority', 'board']
+
+
+@admin.register(Comment)
+class CommentAdmin(admin.ModelAdmin):
+    """Admin view for comments."""
+
+    list_display = ['task', 'author', 'created_at']
