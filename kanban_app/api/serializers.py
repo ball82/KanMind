@@ -103,6 +103,23 @@ class TaskCreateSerializer(TaskSerializer):
             'due_date', 'comments_count',
         ]
 
+    def validate(self, attrs):
+        """Check that assignee and reviewer are members of the board."""
+        board = attrs.get('board') or self.instance.board
+        for field in ['assignee', 'reviewer']:
+            user = attrs.get(field)
+            if user and not self.is_board_member(board, user):
+                raise serializers.ValidationError(
+                    {field: 'User must be a member of the board.'}
+                )
+        return attrs
+
+    def is_board_member(self, board, user):
+        """Return True if the user owns the board or is a member."""
+        return board.owner == user or board.members.filter(
+            pk=user.pk
+        ).exists()
+
 
 class TaskUpdateSerializer(TaskCreateSerializer):
     """Update a task, the board can not be changed."""
