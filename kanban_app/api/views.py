@@ -4,7 +4,10 @@ from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 
 from kanban_app.models import Board, Task
-from .permissions import IsBoardMemberOrOwner, IsBoardOwner, IsTaskBoardMember
+from .permissions import (
+    IsBoardMemberOrOwner, IsBoardOwner, IsTaskBoardMember,
+    IsTaskCreatorOrBoardOwner,
+)
 from .serializers import (
     BoardDetailSerializer, BoardListSerializer, BoardUpdateSerializer,
     TaskCreateSerializer, TaskUpdateSerializer,
@@ -68,10 +71,16 @@ class TaskCreateView(generics.CreateAPIView):
         serializer.save(created_by=self.request.user)
 
 
-class TaskDetailView(generics.UpdateAPIView):
-    """Update a single task of a board the user belongs to."""
+class TaskDetailView(generics.UpdateAPIView, generics.DestroyAPIView):
+    """Update or delete a single task of a board the user belongs to."""
 
     queryset = Task.objects.all()
     serializer_class = TaskUpdateSerializer
     permission_classes = [IsAuthenticated, IsTaskBoardMember]
-    http_method_names = ['patch']
+    http_method_names = ['patch', 'delete']
+
+    def get_permissions(self):
+        """Allow deleting only for the task creator or board owner."""
+        if self.request.method == 'DELETE':
+            return [IsAuthenticated(), IsTaskCreatorOrBoardOwner()]
+        return super().get_permissions()

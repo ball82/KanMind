@@ -26,3 +26,12 @@ class IsTaskBoardMember(BasePermission):
         board = obj.board
         user = request.user
         return board.owner == user or board.members.filter(pk=user.pk).exists()
+
+
+class IsTaskCreatorOrBoardOwner(BasePermission):
+    """Allow access only to the task creator or the board owner."""
+
+    def has_object_permission(self, request, view, obj):
+        """Check if the user created the task or owns its board."""
+        user = request.user
+        return obj.created_by == user or obj.board.owner == user
