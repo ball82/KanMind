@@ -102,3 +102,14 @@ class TaskCreateSerializer(TaskSerializer):
             'assignee', 'reviewer', 'assignee_id', 'reviewer_id',
             'due_date', 'comments_count',
         ]
+
+
+class TaskUpdateSerializer(TaskCreateSerializer):
+    """Update a task, the board can not be changed."""
+
+    class Meta(TaskCreateSerializer.Meta):
+        fields = [
+            'id', 'title', 'description', 'status', 'priority',
+            'assignee', 'reviewer', 'assignee_id', 'reviewer_id',
+            'due_date',
+        ]

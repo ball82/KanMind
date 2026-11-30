@@ -3,11 +3,11 @@ from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 
-from kanban_app.models import Board
-from .permissions import IsBoardMemberOrOwner, IsBoardOwner
+from kanban_app.models import Board, Task
+from .permissions import IsBoardMemberOrOwner, IsBoardOwner, IsTaskBoardMember
 from .serializers import (
     BoardDetailSerializer, BoardListSerializer, BoardUpdateSerializer,
-    TaskCreateSerializer,
+    TaskCreateSerializer, TaskUpdateSerializer,
 )
 
 
@@ -66,3 +66,12 @@ class TaskCreateView(generics.CreateAPIView):
     def perform_create(self, serializer):
         """Save the task with the current user as creator."""
         serializer.save(created_by=self.request.user)
+
+
+class TaskDetailView(generics.UpdateAPIView):
+    """Update a single task of a board the user belongs to."""
+
+    queryset = Task.objects.all()
+    serializer_class = TaskUpdateSerializer
+    permission_classes = [IsAuthenticated, IsTaskBoardMember]
+    http_method_names = ['patch']
