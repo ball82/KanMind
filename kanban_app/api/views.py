@@ -96,3 +96,15 @@ class AssignedTasksView(generics.ListAPIView):
     def get_queryset(self):
         """Return only tasks where the user is the assignee."""
         return Task.objects.filter(assignee=self.request.user)
+
+
+class ReviewingTasksView(generics.ListAPIView):
+    """List all tasks the current user has to review."""
+
+    queryset = Task.objects.all()
+    serializer_class = TaskCreateSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        """Return only tasks where the user is the reviewer."""
+        return Task.objects.filter(reviewer=self.request.user)
