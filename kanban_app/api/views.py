@@ -84,3 +84,15 @@ class TaskDetailView(generics.UpdateAPIView, generics.DestroyAPIView):
         if self.request.method == 'DELETE':
             return [IsAuthenticated(), IsTaskCreatorOrBoardOwner()]
         return super().get_permissions()
+
+
+class AssignedTasksView(generics.ListAPIView):
+    """List all tasks assigned to the current user."""
+
+    queryset = Task.objects.all()
+    serializer_class = TaskCreateSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        """Return only tasks where the user is the assignee."""
+        return Task.objects.filter(assignee=self.request.user)
