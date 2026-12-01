@@ -15,6 +15,7 @@ https://github.com/Developer-Akademie-Backendkurs/project.KanMind
 - Django
 - Django REST Framework (token authentication)
 - django-cors-headers
+- python-dotenv (reads the secret key from `.env`)
 - SQLite (development database)
 - coverage and flake8 (tests and code style)
 
@@ -47,13 +48,28 @@ env\Scripts\activate           # Windows
 pip3 install -r requirements.txt
 ```
 
-**4. Create the database**
+**4. Create the `.env` file**
+
+The secret key is not stored in the repository. Copy the template:
+
+```bash
+cp .env.example .env           # macOS / Linux
+copy .env.example .env         # Windows
+```
+
+This is enough to run the project locally. For your own secret key, generate one and put it into `.env`:
+
+```bash
+python3 -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+**5. Create the database**
 
 ```bash
 python3 manage.py migrate
 ```
 
-**5. Create an admin user (optional)**
+**6. Create an admin user (optional)**
 
 ```bash
 python3 manage.py createsuperuser
@@ -61,7 +77,7 @@ python3 manage.py createsuperuser
 
 You log in with your **email address**. The admin panel is at http://127.0.0.1:8000/admin/.
 
-**6. Start the server**
+**7. Start the server**
 
 ```bash
 python3 manage.py runserver
