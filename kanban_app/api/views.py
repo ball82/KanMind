@@ -57,6 +57,7 @@ class BoardDetailView(generics.RetrieveUpdateDestroyAPIView):
 class TaskCreateView(generics.CreateAPIView):
     """Create a new task on a board the user belongs to."""
 
+    queryset = Task.objects.all()
     serializer_class = TaskCreateSerializer
     permission_classes = [IsAuthenticated, IsBoardMemberOrOwner]
 
