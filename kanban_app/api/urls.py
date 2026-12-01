@@ -1,9 +1,10 @@
 from django.urls import path
 
 from .views import (
-    BoardListCreateView, BoardDetailView, TaskCreateView, TaskDetailView,
-    AssignedTasksView, ReviewingTasksView, CommentListCreateView
-    )
+    AssignedTasksView, BoardDetailView, BoardListCreateView,
+    CommentDeleteView, CommentListCreateView, ReviewingTasksView,
+    TaskCreateView, TaskDetailView,
+)
 
 urlpatterns = [
     path('boards/', BoardListCreateView.as_view(), name='board-list-create'),
@@ -15,5 +16,7 @@ urlpatterns = [
     path('tasks/reviewing/', ReviewingTasksView.as_view(),
          name='tasks-reviewing'),
     path('tasks/<int:task_id>/comments/', CommentListCreateView.as_view(),
-         name='task-comments')
+         name='task-comments'),
+    path('tasks/<int:task_id>/comments/<int:comment_id>/',
+         CommentDeleteView.as_view(), name='comment-delete'),
 ]

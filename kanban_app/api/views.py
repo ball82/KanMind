@@ -5,8 +5,8 @@ from rest_framework.permissions import IsAuthenticated
 
 from kanban_app.models import Board, Comment, Task
 from .permissions import (
-    IsBoardMemberOrOwner, IsBoardOwner, IsTaskBoardMember,
-    IsTaskCreatorOrBoardOwner,
+    IsBoardMemberOrOwner, IsBoardOwner, IsCommentAuthor,
+    IsTaskBoardMember, IsTaskCreatorOrBoardOwner,
 )
 from .serializers import (
     BoardDetailSerializer, BoardListSerializer, BoardUpdateSerializer,
@@ -130,3 +130,15 @@ class CommentListCreateView(generics.ListCreateAPIView):
     def perform_create(self, serializer):
         """Save the comment with its task and the current user as author."""
         serializer.save(task=self.get_task(), author=self.request.user)
+
+
+class CommentDeleteView(generics.DestroyAPIView):
+    """Delete a comment, only allowed for its author."""
+
+    queryset = Comment.objects.all()
+    permission_classes = [IsAuthenticated, IsCommentAuthor]
+    lookup_url_kwarg = 'comment_id'
+
+    def get_queryset(self):
+        """Return only the comments of the task from the URL."""
+        return Comment.objects.filter(task_id=self.kwargs['task_id'])
