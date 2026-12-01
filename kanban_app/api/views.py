@@ -3,14 +3,14 @@ from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 
-from kanban_app.models import Board, Task
+from kanban_app.models import Board, Comment, Task
 from .permissions import (
     IsBoardMemberOrOwner, IsBoardOwner, IsTaskBoardMember,
     IsTaskCreatorOrBoardOwner,
 )
 from .serializers import (
     BoardDetailSerializer, BoardListSerializer, BoardUpdateSerializer,
-    TaskCreateSerializer, TaskUpdateSerializer,
+    CommentSerializer, TaskCreateSerializer, TaskUpdateSerializer,
 )
 
 
@@ -108,3 +108,21 @@ class ReviewingTasksView(generics.ListAPIView):
     def get_queryset(self):
         """Return only tasks where the user is the reviewer."""
         return Task.objects.filter(reviewer=self.request.user)
+
+
+class CommentListView(generics.ListAPIView):
+    """List all comments of a task on a board the user belongs to."""
+
+    queryset = Comment.objects.all()
+    serializer_class = CommentSerializer
+    permission_classes = [IsAuthenticated, IsTaskBoardMember]
+
+    def get_task(self):
+        """Return the task from the URL and check the user's access."""
+        task = get_object_or_404(Task, pk=self.kwargs['task_id'])
+        self.check_object_permissions(self.request, task)
+        return task
+
+    def get_queryset(self):
+        """Return only the comments of the task, oldest first."""
+        return self.get_task().comments.all()

@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from auth_app.api.serializers import UserSerializer
-from kanban_app.models import Board, Task
+from kanban_app.models import Board, Comment, Task
 
 
 class BoardListSerializer(serializers.ModelSerializer):
@@ -130,3 +130,13 @@ class TaskUpdateSerializer(TaskCreateSerializer):
             'assignee', 'reviewer', 'assignee_id', 'reviewer_id',
             'due_date',
         ]
+
+
+class CommentSerializer(serializers.ModelSerializer):
+    """Comment with the author's full name."""
+
+    author = serializers.ReadOnlyField(source='author.fullname')
+
+    class Meta:
+        model = Comment
+        fields = ['id', 'created_at', 'author', 'content']
