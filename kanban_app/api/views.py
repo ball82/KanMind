@@ -110,8 +110,8 @@ class ReviewingTasksView(generics.ListAPIView):
         return Task.objects.filter(reviewer=self.request.user)
 
 
-class CommentListView(generics.ListAPIView):
-    """List all comments of a task on a board the user belongs to."""
+class CommentListCreateView(generics.ListCreateAPIView):
+    """List or create comments of a task on a board the user belongs to."""
 
     queryset = Comment.objects.all()
     serializer_class = CommentSerializer
@@ -126,3 +126,7 @@ class CommentListView(generics.ListAPIView):
     def get_queryset(self):
         """Return only the comments of the task, oldest first."""
         return self.get_task().comments.all()
+
+    def perform_create(self, serializer):
+        """Save the comment with its task and the current user as author."""
+        serializer.save(task=self.get_task(), author=self.request.user)
