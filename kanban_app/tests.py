@@ -3,7 +3,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from auth_app.models import CustomUser
-from kanban_app.models import Board
+from kanban_app.models import Board, Task
 
 
 def create_user(email):
@@ -14,8 +14,8 @@ def create_user(email):
     )
 
 
-class BoardTests(APITestCase):
-    """Tests for the board endpoints."""
+class KanbanTestCase(APITestCase):
+    """Shared setup for all kanban tests: three users and one board."""
 
     def setUp(self):
         """Create owner, member, outsider and one board."""
@@ -24,9 +24,17 @@ class BoardTests(APITestCase):
         self.outsider = create_user('outsider@example.com')
         self.board = Board.objects.create(title='Board', owner=self.owner)
         self.board.members.add(self.owner, self.member)
+        self.client.force_authenticate(user=self.owner)
+
+
+class BoardTests(KanbanTestCase):
+    """Tests for the board endpoints."""
+
+    def setUp(self):
+        """Use the shared setup and add the board URLs."""
+        super().setUp()
         self.list_url = reverse('board-list-create')
         self.detail_url = reverse('board-detail', args=[self.board.id])
-        self.client.force_authenticate(user=self.owner)
 
     def test_list_boards(self):
         """The owner sees their board in the list."""
@@ -90,3 +98,121 @@ class BoardTests(APITestCase):
         response = self.client.delete(self.detail_url)
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(Board.objects.exists())
+
+
+class TaskCreateTests(KanbanTestCase):
+    """Tests for POST /api/tasks/."""
+
+    def setUp(self):
+        """Use the shared setup and prepare valid task data."""
+        super().setUp()
+        self.url = reverse('task-create')
+        self.data = {
+            'board': self.board.id, 'title': 'Task',
+            'status': 'to-do', 'priority': 'high',
+            'assignee_id': self.member.id,
+        }
+
+    def test_create_task(self):
+        """A member can create a task, the creator is saved."""
+        response = self.client.post(self.url, self.data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(Task.objects.get().created_by, self.owner)
+
+    def test_create_task_outsider_forbidden(self):
+        """A user who is not on the board gets status 403."""
+        self.client.force_authenticate(user=self.outsider)
+        response = self.client.post(self.url, self.data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_create_task_board_not_found(self):
+        """An unknown board id returns status 404."""
+        self.data['board'] = 999
+        response = self.client.post(self.url, self.data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_create_task_assignee_not_member(self):
+        """An assignee who is not on the board returns status 400."""
+        self.data['assignee_id'] = self.outsider.id
+        response = self.client.post(self.url, self.data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class TaskDetailTests(KanbanTestCase):
+    """Tests for PATCH and DELETE /api/tasks/{id}/."""
+
+    def setUp(self):
+        """Use the shared setup and create one task by the owner."""
+        super().setUp()
+        self.task = Task.objects.create(
+            board=self.board, title='Task', created_by=self.owner,
+        )
+        self.url = reverse('task-detail', args=[self.task.id])
+
+    def test_update_task(self):
+        """A member can change the task."""
+        self.client.force_authenticate(user=self.member)
+        data = {'title': 'Changed', 'reviewer_id': self.owner.id}
+        response = self.client.patch(self.url, data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['reviewer']['id'], self.owner.id)
+
+    def test_update_task_outsider_forbidden(self):
+        """A user who is not on the board gets status 403."""
+        self.client.force_authenticate(user=self.outsider)
+        response = self.client.patch(self.url, {'title': 'X'}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_update_task_not_found(self):
+        """An unknown task id returns status 404."""
+        url = reverse('task-detail', args=[999])
+        response = self.client.patch(url, {'title': 'X'}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_delete_task_member_forbidden(self):
+        """A member who did not create the task can not delete it."""
+        self.client.force_authenticate(user=self.member)
+        response = self.client.delete(self.url)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_delete_task_owner(self):
+        """The board owner can delete the task."""
+        response = self.client.delete(self.url)
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Task.objects.exists())
+
+
+class TaskListTests(KanbanTestCase):
+    """Tests for the assigned-to-me and reviewing task lists."""
+
+    def setUp(self):
+        """Create one task assigned to the member, reviewed by the owner."""
+        super().setUp()
+        Task.objects.create(
+            board=self.board, title='Task',
+            assignee=self.member, reviewer=self.owner,
+        )
+
+    def test_assigned_to_me(self):
+        """The member sees the task assigned to them."""
+        self.client.force_authenticate(user=self.member)
+        response = self.client.get(reverse('tasks-assigned-to-me'))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+
+    def test_assigned_to_me_empty(self):
+        """The owner has no tasks assigned and gets an empty list."""
+        response = self.client.get(reverse('tasks-assigned-to-me'))
+        self.assertEqual(response.data, [])
+
+    def test_reviewing(self):
+        """The owner sees the task they have to review."""
+        response = self.client.get(reverse('tasks-reviewing'))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+
+    def test_reviewing_not_logged_in(self):
+        """Without login the request returns status 401."""
+        self.client.force_authenticate(user=None)
+        response = self.client.get(reverse('tasks-reviewing'))
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
