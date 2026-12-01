@@ -16,3 +16,7 @@ __pycache__/
 
 # Project notes (not part of the backend)
 Features & Implementation/
+
+# Coverage reports
+.coverage
+htmlcov/

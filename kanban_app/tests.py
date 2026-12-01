@@ -3,7 +3,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from auth_app.models import CustomUser
-from kanban_app.models import Board, Task
+from kanban_app.models import Board, Comment, Task
 
 
 def create_user(email):
@@ -216,3 +216,66 @@ class TaskListTests(KanbanTestCase):
         self.client.force_authenticate(user=None)
         response = self.client.get(reverse('tasks-reviewing'))
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+class CommentTests(KanbanTestCase):
+    """Tests for the comment endpoints of a task."""
+
+    def setUp(self):
+        """Create a task with one comment written by the member."""
+        super().setUp()
+        self.task = Task.objects.create(board=self.board, title='Task')
+        self.comment = Comment.objects.create(
+            task=self.task, author=self.member, content='Hello',
+        )
+        self.url = reverse('task-comments', args=[self.task.id])
+
+    def test_list_comments(self):
+        """A member sees the comments of the task."""
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+
+    def test_list_comments_outsider_forbidden(self):
+        """A user who is not on the board gets status 403."""
+        self.client.force_authenticate(user=self.outsider)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_list_comments_task_not_found(self):
+        """An unknown task id returns status 404."""
+        url = reverse('task-comments', args=[999])
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_create_comment(self):
+        """A member can write a comment, the author is set automatically."""
+        data = {'content': 'New comment'}
+        response = self.client.post(self.url, data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data['author'], 'Test User')
+
+    def test_create_comment_empty(self):
+        """An empty comment returns status 400."""
+        response = self.client.post(self.url, {'content': ''}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_delete_comment_author(self):
+        """The author can delete their comment."""
+        self.client.force_authenticate(user=self.member)
+        url = reverse('comment-delete', args=[self.task.id, self.comment.id])
+        response = self.client.delete(url)
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Comment.objects.exists())
+
+    def test_delete_comment_not_author(self):
+        """Even the board owner can not delete someone else's comment."""
+        url = reverse('comment-delete', args=[self.task.id, self.comment.id])
+        response = self.client.delete(url)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_delete_comment_wrong_task(self):
+        """A comment id with the wrong task id returns status 404."""
+        url = reverse('comment-delete', args=[999, self.comment.id])
+        response = self.client.delete(url)
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
