@@ -9,8 +9,9 @@ from .permissions import (
     IsTaskBoardMember, IsTaskCreatorOrBoardOwner,
 )
 from .serializers import (
-    BoardDetailSerializer, BoardListSerializer, BoardUpdateSerializer,
-    CommentSerializer, TaskCreateSerializer, TaskUpdateSerializer,
+    BoardDetailSerializer, BoardIdSerializer, BoardListSerializer,
+    BoardUpdateSerializer, CommentSerializer, TaskCreateSerializer,
+    TaskUpdateSerializer,
 )
 
 
@@ -62,8 +63,11 @@ class TaskCreateView(generics.CreateAPIView):
     permission_classes = [IsAuthenticated, IsBoardMemberOrOwner]
 
     def create(self, request, *args, **kwargs):
-        """Check that the board exists and the user may access it."""
-        board = get_object_or_404(Board, pk=request.data.get('board'))
+        """Check the board id, then that the board exists and is allowed."""
+        board_check = BoardIdSerializer(data=request.data)
+        board_check.is_valid(raise_exception=True)
+        board_id = board_check.validated_data['board']
+        board = get_object_or_404(Board, pk=board_id)
         self.check_object_permissions(request, board)
         return super().create(request, *args, **kwargs)
 

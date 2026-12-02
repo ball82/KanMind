@@ -84,6 +84,12 @@ class BoardUpdateSerializer(serializers.ModelSerializer):
         extra_kwargs = {'members': {'write_only': True}}
 
 
+class BoardIdSerializer(serializers.Serializer):
+    """Check that a task request contains a board id as a number."""
+
+    board = serializers.IntegerField()
+
+
 class TaskCreateSerializer(TaskSerializer):
     """Create a task, assignee and reviewer are given by id."""
 

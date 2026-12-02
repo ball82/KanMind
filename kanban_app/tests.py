@@ -131,6 +131,18 @@ class TaskCreateTests(KanbanTestCase):
         response = self.client.post(self.url, self.data, format='json')
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
+    def test_create_task_board_missing(self):
+        """A request without a board returns status 400."""
+        del self.data['board']
+        response = self.client.post(self.url, self.data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_create_task_board_not_a_number(self):
+        """A board id that is not a number returns status 400."""
+        self.data['board'] = 'abc'
+        response = self.client.post(self.url, self.data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
     def test_create_task_assignee_not_member(self):
         """An assignee who is not on the board returns status 400."""
         self.data['assignee_id'] = self.outsider.id
