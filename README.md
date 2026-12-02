@@ -92,17 +92,10 @@ The API is now available at http://127.0.0.1:8000/api/.
 The frontend has a **guest login** button. The database is not part of the repository, so you have to create the guest user yourself once:
 
 ```bash
-python3 manage.py shell -c "from auth_app.models import CustomUser; CustomUser.objects.create_user(username='guest@kanmind.de', email='guest@kanmind.de', password='guest1234', fullname='Guest User')"
+python3 manage.py shell -c "from auth_app.models import CustomUser; CustomUser.objects.create_user(username='kevin@kovacsi.de', email='kevin@kovacsi.de', password='asdasdasd', fullname='Guest User')"
 ```
 
-Then make sure the frontend uses the same login data in `shared/js/config.js`:
-
-```js
-const GUEST_LOGIN = {
-    "email": "guest@kanmind.de",
-    "password": "guest1234"
-}
-```
+These are the guest login data that the original frontend already uses in `shared/js/config.js`, so you don't have to change anything in the frontend.
 
 > **Note:** The `fullname` of every user must consist of **two words** (e.g. "Guest User"). The frontend builds the initials from it and breaks with a single word.
 
